@@ -1,0 +1,21 @@
+# Ascend 910B4 Operator Optimization — Project Execution Guide
+
+> **Zero-Questions Mode**: Local credentials & tools (`~/.cannsubmit/config.json`, `~/.ssh/config` `Host nb`, `~/.local/bin/apex`, `ascend-rag` MCP) are pre-configured. Never ask the user for cookies, SSH passwords, or tokens.
+
+## 1. Read First
+- `~/piultra/knowledge/PHYSICS_AND_LAWS.md` — Verified 910B4 (`dav-c220`) silicon laws & Tabu Blacklist.
+- `~/piultra/knowledge/PLAYBOOK_NEW_OPERATOR.md` — 5-step closed-loop optimization workflow.
+
+## 2. Hard Rules
+1. **Whitelist ONLY**: Only modify the official whitelisted `op_host/` and `op_kernel/` files.
+2. **Audit Before Compile**: Verify AscendC APIs via `lookup_cann_header`; run `audit_ascendc_kernel` before compiling.
+3. **Strict Integrity Gate**: Always pass `apex integrity --repo <repo>` (bit-exact + `0xA5` poison + 8 KiB guard + `mssanitizer memcheck_errors=0`) before any official submit.
+4. **Never Overfit Input Values**: Specialize shapes/tiling/constexpr templates only.
+5. **No `/mnt/c` or `find /`**: Never scan `/mnt/c`, `/proc`, or `/`.
+
+## 3. Core Commands
+- Check / auto-recover 910B4 pod: `apex status --check-nb`
+- Strict integrity + `mssanitizer`: `apex integrity --repo <repo>`
+- Local `msprof` eval: `apex eval --repo <repo> --mode parity`
+- Paired Official A-B (serial 2-lane): `apex ab-official --repo <repo> --base-ref <ref> --lane-a agy --lane-b pi`
+- Single Official Submit: `apex submit --repo <repo> --lane agy`
