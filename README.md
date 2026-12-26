@@ -1,16 +1,22 @@
-# PiUltra · 给编码智能体加上回滚和停止条件
+# PiUltra
 
-模型给出两次补丁。第一次把模拟评分从 75 提到 78.5，第二次又降到 74。**最后留在 Git 里的应该是哪一版？智能体有资格宣布优化完成吗？**
+**What should a coding agent do when its second patch makes things worse?** PiUltra tests changes to Ascend kernels, keeps the better patch and records why the next one failed.
 
-PiUltra 用 Python 控制昇腾算子的迭代过程。模型提出修改，控制器检查可编辑范围、执行评测、核对结果并决定保留或回滚。下面这个例子在临时 Git 仓库里就能跑，模型与硬件返回值都由测试提供。
+<p align="center">
+  <a href="engine/tests/test_apex.py#L214-L250" title="Replay the two-patch test"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/gh/supermeipork/piultra@4fa28f7d708fbe0c74f685c51a3d1bc89ffe64ab/docs/still/rollback.svg"><img width="100%" src="https://cdn.jsdelivr.net/gh/supermeipork/piultra@4fa28f7d708fbe0c74f685c51a3d1bc89ffe64ab/docs/rollback.svg" alt="A simulated run starts at 75.0. The agent keeps a patch scoring 78.5, rejects a second scoring 74.0 and restores 78.5. 这是模拟评分。"></picture></a>
+</p>
 
-[![两轮模拟评分分别为 78.5 和 74。回滚后保留第一版的 78.5。](docs/rollback.svg)](engine/tests/test_apex.py#L214-L250)
+在这次模拟中，第一版补丁把评分从 75 提到 78.5，第二版又降到 74。控制器回滚第二版，保留第一版。**两轮用完了，任务就算完成了吗？** 测试里的答案是 `INCOMPLETE`。
+
+PiUltra 用 Python 控制昇腾算子的迭代过程。模型提出修改，控制器检查可编辑范围、执行评测并决定保留或回滚。点击上图可查看测试里的模拟返回值和最终断言。
 
 [运行样例](#在本地重放两轮) · [控制器](engine/ascend_apex/loop.py) · [停止条件](engine/ascend_apex/ledger.py) · [参考算子](reference_champion/confusion_transpose_d_7files)
 
 ## 在本地重放两轮
 
-在 Linux 或 WSL 下使用 Python 3.12 和 Git，从仓库根目录运行。无需登录模型服务、连接 NPU 或提交比赛代码。
+Run this offline test from the project root on Linux or WSL with Python 3.12 and Git. It uses a temporary repository and mock scores.
+
+从项目根目录运行下面的测试。无需登录模型服务、连接 NPU 或提交比赛代码。
 
 ```bash
 cd engine
